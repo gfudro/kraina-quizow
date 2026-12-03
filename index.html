@@ -57,6 +57,8 @@
 
     <h1 class="logo small" id="hub-logo">Kraina <span>Artura</span></h1>
 
+    <button id="quest" class="quest" aria-label="Przygoda"></button>
+
     <div id="cat-grid" class="cat-grid"></div>
 
     <nav class="dock">
@@ -71,11 +73,12 @@
     <header class="quizbar">
       <button class="roundbtn" id="btn-quit" aria-label="Wyjdź">✖</button>
       <div class="dots" id="quiz-dots"></div>
+      <div class="keyind" id="quiz-key"></div>
       <div class="streak" id="quiz-streak"></div>
     </header>
     <div class="qcard" id="qcard">
       <div class="qvisual" id="q-visual"></div>
-      <div class="qtext"><span id="q-text"></span><button class="speak" id="btn-speak" aria-label="Przeczytaj">🔊</button></div>
+      <div class="qtext"><span id="q-text"></span></div>
     </div>
     <div class="answers" id="answers"></div>
     <div class="mascot" id="mascot"><div class="bubble" id="bubble">Hu hu! Do dzieła!</div><div class="owl">🦉</div></div>
@@ -89,6 +92,7 @@
       <h2 id="res-title">Brawo!</h2>
       <div class="bigstars" id="res-stars"></div>
       <p class="score" id="res-score"></p>
+      <div id="res-key"></div>
       <div class="earned" id="res-earned"></div>
       <div class="resbtns">
         <button class="btn primary" id="btn-again">🔁 Jeszcze raz</button>
@@ -127,6 +131,7 @@
   <script src="js/data/football.js"></script>
   <script src="js/data/flags.js"></script>
   <script src="js/data/math.js"></script>
+  <script src="js/story.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/rewards.js"></script>
   <script src="js/app.js"></script>

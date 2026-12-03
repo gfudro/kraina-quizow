@@ -13,13 +13,15 @@
   const KEY = 'kraina-quizow-v1';
   function newProfile(name, avatar) {
     return { name, avatar, stars: 0, xp: 0, quizzes: 0, perfect: 0, totalCorrect: 0, totalAnswered: 0, bestStreak: 0,
-      cats: {}, badges: {}, owned: [], seen: {}, dayStreak: 0, lastDay: null, created: Date.now() };
+      cats: {}, badges: {}, owned: [], seen: {}, story: newStory(), dayStreak: 0, lastDay: null, created: Date.now() };
   }
+  function newStory() { return { intro: false, chapter: 1, keys: {}, announced: false, rescued: [], pendingRescue: false }; }
   let state;
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
   if (!state || !state.profiles) {
     state = { profiles: { artur: newProfile('Artur', '🦁') }, current: 'artur', settings: { voice: true, sound: true, rate: 0.95, perRound: 10 } };
   }
+  Object.values(state.profiles).forEach((p) => { if (!p.story) p.story = newStory(); });
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
   const P = () => state.profiles[state.current];
   window.APP = { get settings() { return state.settings; } };
@@ -27,10 +29,10 @@
 
   // ---------- Kategorie ----------
   const CATS = [
-    { id: 'minecraft', name: 'Minecraft', sub: 'Świat z klocków', e: '⛏️', deco: ['🟩', '💎', '🧟', '🪵'], cls: 'mc', make: (n) => fixedRound('minecraft', n) },
-    { id: 'math', name: 'Matematyka', sub: 'Liczę jak mistrz', e: '🔢', deco: ['➕', '🍎', '🎲', '➖'], cls: 'math', make: (n) => D.mathRound(n) },
-    { id: 'flags', name: 'Flagi świata', sub: 'Podróż dookoła świata', e: '🌍', deco: ['🇵🇱', '🇧🇷', '🇯🇵', '🇨🇦'], cls: 'flags', make: (n) => flagsRound(n) },
-    { id: 'football', name: 'Piłka nożna', sub: 'Gol! Gol! Gol!', e: '⚽', deco: ['🥅', '🏆', '🧤', '👟'], cls: 'ball', make: (n) => fixedRound('football', n) },
+    { id: 'minecraft', name: 'Minecraft', sub: 'Świat z klocków', e: '⛏️', deco: ['🟩', '💎', '🧟', '🪵'], land: 'Kraina Klocków', gen: 'Krainy Klocków', cls: 'mc', make: (n) => fixedRound('minecraft', n) },
+    { id: 'math', name: 'Matematyka', sub: 'Liczę jak mistrz', e: '🔢', deco: ['➕', '🍎', '🎲', '➖'], land: 'Kraina Liczb', gen: 'Krainy Liczb', cls: 'math', make: (n) => D.mathRound(n) },
+    { id: 'flags', name: 'Flagi świata', sub: 'Podróż dookoła świata', e: '🌍', deco: ['🇵🇱', '🇧🇷', '🇯🇵', '🇨🇦'], land: 'Kraina Flag', gen: 'Krainy Flag', cls: 'flags', make: (n) => flagsRound(n) },
+    { id: 'football', name: 'Piłka nożna', sub: 'Gol! Gol! Gol!', e: '⚽', deco: ['🥅', '🏆', '🧤', '👟'], land: 'Kraina Piłki', gen: 'Krainy Piłki', cls: 'ball', make: (n) => fixedRound('football', n) },
   ];
   const catById = (id) => CATS.find((c) => c.id === id);
 
@@ -162,13 +164,15 @@
     const medal = (b, cls) => `<i class="medal ${cls} ${p.badges[b] ? 'on' : ''}"></i>`;
     $('#cat-grid').innerHTML = CATS.map((c, i) => {
       const s = p.cats[c.id] || { correct: 0, played: 0 };
-      return `<button class="cat ${c.cls}" data-id="${c.id}" style="animation-delay:${i * 0.4}s">
+      const key = !p.story.keys[c.id];
+      return `<button class="cat ${c.cls} ${key ? 'haskey' : ''}" data-id="${c.id}" style="animation-delay:${i * 0.4}s">
+        <span class="keytag ${key ? '' : 'done'}">${key ? '🗝️ Klucz · ⭐×2' : '✔ Klucz zdobyty'}</span>
         <span class="cat-deco">${c.deco.map((d) => `<span>${d}</span>`).join('')}</span>
         <span class="cat-emoji">${c.e}</span>
         <span class="cat-name">${c.name}</span>
         <span class="cat-sub">${c.sub}</span>
         <span class="medals">${medal(c.id + '_b', 'bronze')}${medal(c.id + '_s', 'silver')}${medal(c.id + '_g', 'gold')}</span>
-        <span class="catstat">${s.played ? `✔ ${s.correct} dobrych odpowiedzi` : '✨ Nowa przygoda!'}</span>
+        <span class="catstat">${s.played ? `✔ ${s.correct} ${STORY.pl(s.correct, 'dobra odpowiedź', 'dobre odpowiedzi', 'dobrych odpowiedzi')}` : '✨ Nowa przygoda!'}</span>
       </button>`;
     }).join('') + `<button class="cat soon" id="cat-soon"><span class="cat-emoji">🔒</span><span class="cat-name">Wkrótce…</span><span class="cat-sub">Nowe krainy w budowie!</span></button>`;
     $$('#cat-grid .cat[data-id]').forEach((b) => b.addEventListener('click', () => { FX.play('tap'); startQuiz(b.dataset.id); }));
@@ -196,11 +200,106 @@
     });
   }
 
+  // ---------- Fabuła ----------
+  const pendingCats = () => CATS.filter((c) => !P().story.keys[c.id]);
+  function keysLeftText() {
+    const n = pendingCats().length;
+    return `${n} ${STORY.pl(n, 'klucz', 'klucze', 'kluczy')}`;
+  }
+  function renderQuest() {
+    const st = P().story, [e, nom] = STORY.friend(st.chapter);
+    $('#quest').innerHTML = `<div class="cage ${st.pendingRescue ? 'ready' : ''}"><span class="friend">${e}</span><span class="bars"></span></div>
+      <div class="quest-info"><small>Rozdział ${st.chapter}</small><b>Uratuj: ${nom}</b>
+        <div class="keys">${CATS.map((c) => `<span class="keyslot ${st.keys[c.id] ? 'got' : ''}"><i>${c.e}</i><em>🗝️</em></span>`).join('')}</div></div>
+      <div class="owl-mini">🦉</div>`;
+  }
+  function hubHint() {
+    const st = P().story, [, nom, acc] = STORY.friend(st.chapter), left = pendingCats();
+    if (!left.length) return `Masz wszystkie klucze! Uwolnijmy ${acc}!`;
+    const next = left[rnd(left.length)];
+    if (left.length === 4) return `Pomóż uratować ${acc}! Klucze czekają w czterech krainach.`;
+    return `Brakuje jeszcze ${keysLeftText()}. Zajrzyj do ${next.gen}!`;
+  }
+  function renderFriends() {
+    const st = P().story;
+    st.rescued.forEach((ch, i) => {
+      const sp = STORY.SPOTS[i % STORY.SPOTS.length];
+      const d = document.createElement('div');
+      d.className = `deco friend a-bounce${st.justRescued === ch ? ' fresh' : ''}`;
+      d.textContent = STORY.friend(ch)[0];
+      d.style.cssText = `left:${sp.l}%;bottom:${sp.b}%;font-size:7vmin;animation-delay:-${(i * 0.37) % 2.4}s`;
+      d.addEventListener('click', () => {
+        FX.play('coin'); d.classList.remove('poke'); void d.offsetWidth; d.classList.add('poke');
+        const [, nom, , f] = STORY.friend(ch);
+        FX.speak(`${nom}: ${pick(['Dziękuję za ratunek!', 'Hej! Ale tu pięknie!', 'Jesteś moim bohaterem!', 'Lubię tu mieszkać!'])}`);
+      });
+      $('#decor').appendChild(d);
+    });
+    st.justRescued = null;
+  }
+  function storyIntro() {
+    const p = P(); if (p.story.intro) return;
+    const text = `Hu hu! Cześć ${p.name}! Jestem Sowa Mądrala. Psotny czarodziej Zamieszaj pozamykał zwierzątka w klatkach! Każdą klatkę otwierają cztery magiczne klucze: z Krainy Klocków, Krainy Liczb, Krainy Flag i Krainy Piłki. Pomożesz mi?`;
+    modal(`<div class="story"><div class="story-owl">🦉</div><h2>Hu hu! Cześć ${esc(p.name)}!</h2>
+      <p>Jestem <b>Sowa Mądrala</b>. Psotny czarodziej <b>Zamieszaj</b> 🧙 pozamykał zwierzątka w klatkach!</p>
+      <p>Każdą klatkę otwierają <b>4 magiczne klucze</b> 🗝️ – po jednym z każdej krainy:</p>
+      <div class="story-lands">${CATS.map((c) => `<span>${c.e}<small>${c.land}</small></span>`).join('')}</div>
+      <button class="btn primary" data-close>Pomogę! 💪</button></div>`, () => FX.speak(text))
+      .then(() => { p.story.intro = true; save(); });
+  }
+  function chapterStart() {
+    const p = P(), st = p.story;
+    if (st.announced || st.pendingRescue) return;
+    st.announced = true; save();
+    const [e, nom, acc, f] = STORY.friend(st.chapter);
+    const intro = st.chapter === 1 ? '' : pick(['Ojej! Czarodziej Zamieszaj znowu psoci!', 'Hu hu! Mamy nową przygodę!', 'O nie! Kolejna klatka!']);
+    modal(`<div class="story"><div class="chapter">Rozdział ${st.chapter}</div>
+      <div class="cage big"><span class="friend">${e}</span><span class="bars"></span></div>
+      <h2>Uratuj: ${nom}</h2><p>${intro} Zamieszaj ${f ? 'zamknął ją' : 'zamknął go'} w klatce. Zdobądź <b>4 klucze</b> – po jednym z każdej krainy!</p>
+      <div class="story-lands">${CATS.map((c) => `<span>${c.e}<em>🗝️</em></span>`).join('')}</div>
+      <button class="btn primary" data-close>Ruszamy! 🚀</button></div>`, () => FX.speak(`Rozdział ${st.chapter}. ${intro} Czarodziej Zamieszaj zamknął w klatce ${acc}! Zdobądź cztery klucze, po jednym z każdej krainy!`));
+  }
+  let rescueOpen = false;
+  function rescue() {
+    const p = P(), st = p.story;
+    if (!st.pendingRescue || rescueOpen) return;
+    rescueOpen = true;
+    const [e, nom, acc, f] = STORY.friend(st.chapter);
+    const bonus = 15;
+    modal(`<div class="story"><div class="rays"></div><h2>Masz 4 klucze!</h2>
+      <div class="cage big ready" id="rescue-cage"><span class="friend">${e}</span><span class="bars"></span></div>
+      <button class="btn primary" id="open-cage">🗝️ Otwórz klatkę!</button>
+      <div class="hidden" id="rescue-done"><h2>Hurra! ${nom} ${f ? 'jest wolna' : 'jest wolny'}!</h2>
+        <p>Zamieszka w Twojej krainie. Nagroda: <b>+${bonus} ⭐</b></p>
+        <button class="btn primary" data-close>Do krainy! 🏰</button></div></div>`, (box) => {
+      FX.speak(`Brawo! Masz wszystkie cztery klucze! Otwórz klatkę i uwolnij ${acc}!`);
+      box.querySelector('#open-cage').addEventListener('click', (ev) => {
+        ev.target.classList.add('hidden');
+        const cage = box.querySelector('#rescue-cage'); cage.classList.add('open');
+        FX.play('unlock'); setTimeout(() => FX.play('fanfare'), 300);
+        FX.burstFrom(cage, { count: 120, emoji: e });
+        box.querySelector('#rescue-done').classList.remove('hidden');
+        FX.speak(`Hurra! Uratowałeś ${acc}! Dziękuję, ${p.name}! ${nom} zamieszka w Twojej krainie.`);
+      });
+    }).then(() => {
+      const lb = R.level(p.xp);
+      st.rescued.push(st.chapter); st.justRescued = st.chapter;
+      st.chapter++; st.keys = {}; st.pendingRescue = false; rescueOpen = false; st.announced = false;
+      p.stars += bonus; p.xp += bonus; save();
+      enterHub(false);
+      checkAfter(lb);
+    });
+  }
+
   function enterHub(greet, highlight) {
-    renderHeader(); renderCats(); renderDecor(highlight);
+    renderHeader(); renderQuest(); renderCats(); renderDecor(highlight); renderFriends();
     show('hub');
-    if (greet) FX.speak(`Cześć ${P().name}! Wybierz quiz!`);
+    const p = P();
+    if (greet && p.story.intro) FX.speak(`Cześć ${p.name}! ${hubHint()}`);
+    else if (greet === 'hint') FX.speak(hubHint());
+    storyIntro();
     dailyChest();
+    if (p.story.pendingRescue) rescue(); else chapterStart();
   }
 
   // Codzienna skrzynia ze skarbem
@@ -240,7 +339,9 @@
   function startQuiz(catId) {
     const n = state.settings.perRound || 10;
     const cat = catById(catId);
-    Q = { cat, list: cat.make(n), i: 0, correct: 0, streak: 0, maxStreak: 0, earned: 0, results: [] };
+    const keyHere = !P().story.keys[catId] && !P().story.pendingRescue;
+    Q = { cat, list: cat.make(n), i: 0, correct: 0, streak: 0, maxStreak: 0, earned: 0, results: [], mult: keyHere ? 2 : 1, keyHere };
+    $('#quiz-key').innerHTML = keyHere ? '🗝️<b>⭐×2</b>' : '';
     save();
     $('#screen-quiz').className = `screen theme-${cat.cls}`;
     show('quiz');
@@ -251,12 +352,6 @@
   function renderDots() {
     $('#quiz-dots').innerHTML = Q.list.map((_, i) => `<i class="${Q.results[i] === true ? 'ok' : Q.results[i] === false ? 'bad' : i === Q.i ? 'cur' : ''}"></i>`).join('');
     $('#quiz-streak').innerHTML = Q.streak >= 2 ? `🔥<b>${Q.streak}</b>` : '';
-  }
-  function questionSpeech(q) {
-    let s = q.say || q.q;
-    const texts = q.options.filter((o) => o.text != null).map((o) => o.say || o.text);
-    if (texts.length === q.options.length) s += ' ' + texts.slice(0, -1).join(', ') + ', czy ' + texts[texts.length - 1] + '?';
-    return s;
   }
   function showQuestion() {
     const q = Q.list[Q.i];
@@ -270,9 +365,11 @@
     $$('#answers .ans').forEach((b) => b.addEventListener('click', () => answer(+b.dataset.i, b)));
     $('#btn-next').classList.add('hidden');
     const card = $('#qcard'); card.classList.remove('enter'); void card.offsetWidth; card.classList.add('enter');
-    mascotSay(Q.i === 0 ? pick(['Hu hu! Do dzieła!', 'Zaczynamy!', 'Dasz radę!']) : pick(['Następne!', 'Uwaga…', 'Hmm, ciekawe…', 'Myśl, myśl!']));
+    if (Q.i === 0) {
+      const t = Q.keyHere ? `Witaj w ${Q.cat.land.replace('Kraina', 'Krainie')}! Gdzieś tu jest klucz!` : pick(['Klucz stąd już masz. Gramy dla zabawy!', 'Tu klucz już zdobyty. Ale pogramy!']);
+      mascotSay(t); FX.speak(t);
+    } else mascotSay(pick(['Następne!', 'Uwaga…', 'Hmm, ciekawe…', 'Myśl, myśl!', 'Dasz radę!']));
     renderDots();
-    setTimeout(() => FX.speak(questionSpeech(q)), 250);
   }
   function mascotSay(t, mood = '') {
     const b = $('#bubble'); b.textContent = t;
@@ -287,7 +384,7 @@
     btns.forEach((b) => b.classList.add('done'));
     if (opt.correct) {
       Q.correct++; Q.streak++; Q.maxStreak = Math.max(Q.maxStreak, Q.streak);
-      const gain = 2 + (Q.streak >= 3 ? 1 : 0);
+      const gain = (2 + (Q.streak >= 3 ? 1 : 0)) * Q.mult;
       Q.earned += gain; Q.results[Q.i] = true;
       btn.classList.add('right');
       FX.play('correct'); FX.burstFrom(btn); FX.flyStar(btn, $('#quiz-dots'), `+${gain}⭐`);
@@ -302,9 +399,9 @@
       btns[ci].classList.add('right', 'reveal');
       FX.play('wrong');
       const name = q.options[ci].text || q.options[ci].name;
-      const msg = `Prawie! Dobra odpowiedź to: ${name}`;
-      mascotSay(msg, 'sad');
-      FX.speak(`${pick(['Prawie!', 'Ojej, nie tym razem.', 'Nic nie szkodzi!'])} Dobra odpowiedź to: ${q.options[ci].say || name}`);
+      const comfort = pick(['Prawie!', 'Ojej, nie tym razem.', 'Nic nie szkodzi!', 'Następnym razem się uda!']);
+      mascotSay(`${comfort} Dobra odpowiedź: ${name}`, 'sad');
+      FX.speak(comfort);
       renderDots();
       setTimeout(() => $('#btn-next').classList.remove('hidden'), 600);
     }
@@ -326,6 +423,12 @@
     p.bestStreak = Math.max(p.bestStreak, Q.maxStreak);
     const c = p.cats[id] = p.cats[id] || { played: 0, correct: 0, answered: 0, perfect: 0, best: 0 };
     c.played++; c.correct += Q.correct; c.answered += n; if (perfect) c.perfect++; c.best = Math.max(c.best, Q.correct);
+    const st = p.story; let keyText = '';
+    if (Q.keyHere) {
+      st.keys[id] = true;
+      if (!pendingCats().length) st.pendingRescue = true;
+      keyText = st.pendingRescue ? `Masz klucz z ${Q.cat.gen}! To już wszystkie cztery!` : `Masz klucz z ${Q.cat.gen}! Brakuje jeszcze ${keysLeftText()}.`;
+    }
     save();
 
     const ratio = Q.correct / n;
@@ -335,11 +438,12 @@
     $('#res-title').textContent = title;
     $('#res-stars').innerHTML = [1, 2, 3].map((s) => `<span class="${s <= stars ? 'on' : ''}" style="animation-delay:${0.3 + s * 0.35}s">★</span>`).join('');
     $('#res-score').innerHTML = `<b>${Q.correct}</b> / ${n} dobrych odpowiedzi`;
-    $('#res-earned').innerHTML = `<div>Odpowiedzi <b>+${Q.earned} ⭐</b></div><div>Ukończony quiz <b>+3 ⭐</b></div>${perfect ? '<div class="gold">Bez błędu <b>+5 ⭐</b></div>' : ''}<div class="sum">Razem <b>+${total} ⭐</b></div>`;
+    $('#res-earned').innerHTML = `<div>Odpowiedzi${Q.mult > 1 ? ' (×2 🗝️)' : ''} <b>+${Q.earned} ⭐</b></div><div>Ukończony quiz <b>+3 ⭐</b></div>${perfect ? '<div class="gold">Bez błędu <b>+5 ⭐</b></div>' : ''}<div class="sum">Razem <b>+${total} ⭐</b></div>`;
+    $('#res-key').innerHTML = Q.keyHere ? `<div class="keygot"><span class="bigkey">🗝️</span><div><b>Klucz z ${Q.cat.gen}!</b><div class="keys">${CATS.map((x) => `<span class="keyslot ${st.keys[x.id] ? 'got' : ''}"><i>${x.e}</i><em>🗝️</em></span>`).join('')}</div></div></div>` : '';
     show('result');
     FX.play('fanfare');
     setTimeout(() => FX.confetti({ x: 0.5, y: 0.3, count: perfect ? 220 : 120, emoji: perfect ? '⭐' : null }), 300);
-    FX.speak(`${title} ${Q.correct} na ${n}! Zdobywasz ${total} gwiazdek!`);
+    FX.speak(`${title} ${Q.correct} na ${n}! ${keyText}`);
     setTimeout(() => checkAfter(lvlBefore), 2200);
   }
 
@@ -367,7 +471,8 @@
         FX.speak(fresh.length > 1 ? `Wow! ${fresh.length} nowe odznaki!` : `Nowa odznaka: ${fresh[0].name}!`);
       });
     }
-    if (currentScreen === 'hub') { renderHeader(); renderCats(); }
+    if (P().story.pendingRescue) rescue();
+    if (currentScreen === 'hub') { renderHeader(); renderCats(); renderQuest(); }
   }
 
   // ---------- Odznaki ----------
@@ -445,11 +550,11 @@
     const tog = (k, label) => `<label class="row"><span>${label}</span><button class="switch ${s[k] ? 'on' : ''}" data-k="${k}"><i></i></button></label>`;
     $('#settings').innerHTML = `
       <div class="panel">
-        ${tog('voice', '🔊 Lektor czyta pytania')}
+        ${tog('voice', '🦉 Głos sowy (pochwały i opowieść)')}
         ${tog('sound', '🎵 Dźwięki')}
-        <label class="row"><span>🐢 Szybkość lektora</span><span class="seg" data-k="rate">${[[0.8, 'Wolno'], [0.95, 'Normalnie'], [1.1, 'Szybko']].map(([v, l]) => `<button data-v="${v}" class="${s.rate == v ? 'on' : ''}">${l}</button>`).join('')}</span></label>
+        <label class="row"><span>🐢 Szybkość mowy</span><span class="seg" data-k="rate">${[[0.8, 'Wolno'], [0.95, 'Normalnie'], [1.1, 'Szybko']].map(([v, l]) => `<button data-v="${v}" class="${s.rate == v ? 'on' : ''}">${l}</button>`).join('')}</span></label>
         <label class="row"><span>❓ Pytań w quizie</span><span class="seg" data-k="perRound">${[5, 8, 10, 15].map((v) => `<button data-v="${v}" class="${s.perRound == v ? 'on' : ''}">${v}</button>`).join('')}</span></label>
-        <div class="row"><span>🗣️ Test lektora</span><button class="btn small" id="test-voice">Posłuchaj</button></div>
+        <div class="row"><span>🗣️ Test głosu</span><button class="btn small" id="test-voice">Posłuchaj</button></div>
       </div>
       <div class="panel">
         <div class="row"><span>✏️ Imię gracza</span><input id="pname" value="${esc(p.name)}" maxlength="16"></div>
@@ -464,24 +569,24 @@
       <p class="note">Postępy zapisują się tylko na tym urządzeniu (w przeglądarce). Wskazówka: w Safari użyj „Udostępnij → Do ekranu początkowego”, aby mieć ikonkę jak aplikacja.</p>`;
     $$('#settings .switch').forEach((b) => b.addEventListener('click', () => { s[b.dataset.k] = !s[b.dataset.k]; save(); b.classList.toggle('on'); FX.play('tap'); }));
     $$('#settings .seg button').forEach((b) => b.addEventListener('click', () => { s[b.parentElement.dataset.k] = +b.dataset.v; save(); renderSettings(); FX.play('tap'); }));
-    $('#test-voice').addEventListener('click', () => FX.speak(`Cześć ${p.name}! Jestem Sowa Mądrala i będę czytać pytania.`));
+    $('#test-voice').addEventListener('click', () => FX.speak(`Cześć ${p.name}! Jestem Sowa Mądrala. Razem uratujemy zwierzątka!`));
     $('#pname').addEventListener('change', (e) => { const v = e.target.value.trim(); if (v) { p.name = v; save(); FX.toast('Zapisano ✔'); } });
     $$('#settings [data-gift]').forEach((b) => b.addEventListener('click', () => { const g = +b.dataset.gift; p.stars += g; p.xp += g; save(); FX.play('coin'); FX.toast(`Dodano ${g} ⭐`); renderSettings(); }));
     let armed = false;
     $('#reset').addEventListener('click', (e) => {
       if (!armed) { armed = true; e.target.textContent = 'Na pewno? Kliknij znowu'; setTimeout(() => { armed = false; if (e.target.isConnected) e.target.textContent = 'Wyzeruj'; }, 4000); return; }
-      state.profiles[state.current] = newProfile(p.name, p.avatar); save(); FX.toast('Wyzerowano'); renderSettings();
+      state.profiles[state.current] = newProfile(p.name, p.avatar); state.profiles[state.current].lastDay = p.lastDay; save(); FX.toast('Wyzerowano'); renderSettings();
     });
   }
 
   // ---------- Przyciski ----------
+  $('#quest').addEventListener('click', () => { FX.play('tap'); if (P().story.pendingRescue) rescue(); else FX.speak(hubHint()); });
   $('#btn-avatar').addEventListener('click', () => { FX.play('tap'); avatarPicker(); });
   $('#btn-stars').addEventListener('click', () => { FX.play('tap'); renderShop(); show('shop'); });
   $('#btn-shop').addEventListener('click', () => { FX.play('tap'); renderShop(); show('shop'); FX.speak('Buduj swoją krainę! Wybierz, co chcesz kupić za gwiazdki.'); });
   $('#btn-badges').addEventListener('click', () => { FX.play('tap'); renderBadges(); show('badges'); });
   $('#btn-settings').addEventListener('click', () => { FX.play('tap'); parentGate(); });
   $$('[data-back]').forEach((b) => b.addEventListener('click', () => { FX.play('tap'); FX.stopSpeak(); enterHub(false); }));
-  $('#btn-speak').addEventListener('click', () => { if (Q) FX.speak(questionSpeech(Q.list[Q.i])); });
   $('#btn-next').addEventListener('click', () => { FX.play('tap'); nextQuestion(); });
   $('#btn-quit').addEventListener('click', () => {
     FX.play('tap');
@@ -489,7 +594,7 @@
       .then((v) => { if (v === 'quit') { Q = null; FX.stopSpeak(); enterHub(false); } });
   });
   $('#btn-again').addEventListener('click', () => { FX.play('tap'); startQuiz(Q.cat.id); });
-  $('#btn-home').addEventListener('click', () => { FX.play('tap'); FX.stopSpeak(); enterHub(false); });
+  $('#btn-home').addEventListener('click', () => { FX.play('tap'); FX.stopSpeak(); enterHub('hint'); });
 
   // Blokada przypadkowego przybliżania (iOS)
   document.addEventListener('gesturestart', (e) => e.preventDefault());
