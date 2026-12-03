@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Kraina Quizów</title>
+  <meta name="theme-color" content="#7c3aed">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kraina Quizów">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Tło: niebo, chmury, wzgórza i dekoracje kupione w sklepiku -->
+  <div id="world" aria-hidden="true">
+    <div class="sky"></div>
+    <div class="night-stars"></div>
+    <div class="sun"></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
+    <svg class="hills" viewBox="0 0 1440 320" preserveAspectRatio="none">
+      <path fill="#86efac" d="M0,192L80,176C160,160,320,128,480,138.7C640,149,800,203,960,208C1120,213,1280,171,1360,149.3L1440,128L1440,320L0,320Z"/>
+      <path fill="#4ade80" d="M0,256L90,240C180,224,360,192,540,197.3C720,203,900,245,1080,250.7C1260,256,1350,224,1395,208L1440,192L1440,320L0,320Z"/>
+    </svg>
+    <div id="decor"></div>
+    <div class="sparkles"></div>
+  </div>
+
+  <canvas id="confetti"></canvas>
+
+  <!-- EKRAN: Kto gra? -->
+  <section id="screen-profiles" class="screen">
+    <h1 class="logo">Kraina<br><span>Quizów</span></h1>
+    <p class="subtitle">Kto dziś gra?</p>
+    <div id="profile-list" class="profile-list"></div>
+  </section>
+
+  <!-- EKRAN: Hub -->
+  <section id="screen-hub" class="screen">
+    <header class="topbar">
+      <button class="player" id="btn-avatar" aria-label="Zmień postać">
+        <span class="avatar" id="hub-avatar"></span>
+        <span class="player-info">
+          <b id="hub-name"></b>
+          <small id="hub-title"></small>
+          <span class="xpbar"><i id="hub-xp"></i><em id="hub-level"></em></span>
+        </span>
+      </button>
+      <button class="starpill" id="btn-stars" aria-label="Sklepik"><span>⭐</span><b id="hub-stars">0</b></button>
+    </header>
+
+    <h1 class="logo small" id="hub-logo">Kraina <span>Artura</span></h1>
+
+    <div id="cat-grid" class="cat-grid"></div>
+
+    <nav class="dock">
+      <button class="dockbtn badges" id="btn-badges"><span>🏆</span>Odznaki<i id="badge-count"></i></button>
+      <button class="dockbtn shop" id="btn-shop"><span>🏗️</span>Buduj</button>
+      <button class="dockbtn small" id="btn-settings" aria-label="Ustawienia rodzica"><span>⚙️</span></button>
+    </nav>
+  </section>
+
+  <!-- EKRAN: Quiz -->
+  <section id="screen-quiz" class="screen">
+    <header class="quizbar">
+      <button class="roundbtn" id="btn-quit" aria-label="Wyjdź">✖</button>
+      <div class="dots" id="quiz-dots"></div>
+      <div class="streak" id="quiz-streak"></div>
+    </header>
+    <div class="qcard" id="qcard">
+      <div class="qvisual" id="q-visual"></div>
+      <div class="qtext"><span id="q-text"></span><button class="speak" id="btn-speak" aria-label="Przeczytaj">🔊</button></div>
+    </div>
+    <div class="answers" id="answers"></div>
+    <div class="mascot" id="mascot"><div class="bubble" id="bubble">Hu hu! Do dzieła!</div><div class="owl">🦉</div></div>
+    <button class="nextbtn hidden" id="btn-next">Dalej ➜</button>
+  </section>
+
+  <!-- EKRAN: Wynik -->
+  <section id="screen-result" class="screen">
+    <div class="resultcard">
+      <div class="trophy" id="res-trophy">🏆</div>
+      <h2 id="res-title">Brawo!</h2>
+      <div class="bigstars" id="res-stars"></div>
+      <p class="score" id="res-score"></p>
+      <div class="earned" id="res-earned"></div>
+      <div class="resbtns">
+        <button class="btn primary" id="btn-again">🔁 Jeszcze raz</button>
+        <button class="btn" id="btn-home">🏰 Do krainy</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EKRAN: Odznaki -->
+  <section id="screen-badges" class="screen page">
+    <header class="pagebar"><button class="roundbtn" data-back>⬅</button><h2>🏆 Moje odznaki <small id="badges-progress"></small></h2></header>
+    <div id="badge-grid" class="badge-grid"></div>
+  </section>
+
+  <!-- EKRAN: Sklepik / Buduj krainę -->
+  <section id="screen-shop" class="screen page">
+    <header class="pagebar"><button class="roundbtn" data-back>⬅</button><h2>🏗️ Buduj krainę</h2><span class="starpill static"><span>⭐</span><b id="shop-stars">0</b></span></header>
+    <p class="pagehint">Za gwiazdki z quizów kupujesz nowe rzeczy do swojej krainy!</p>
+    <div id="shop-grid" class="shop-grid"></div>
+  </section>
+
+  <!-- EKRAN: Ustawienia -->
+  <section id="screen-settings" class="screen page">
+    <header class="pagebar"><button class="roundbtn" data-back>⬅</button><h2>⚙️ Dla rodzica</h2></header>
+    <div class="settings" id="settings"></div>
+  </section>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal hidden">
+    <div class="modalbox" id="modalbox"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/data/minecraft.js"></script>
+  <script src="js/data/football.js"></script>
+  <script src="js/data/flags.js"></script>
+  <script src="js/data/math.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/rewards.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

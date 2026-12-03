@@ -1,0 +1,13 @@
+{
+  "name": "Kraina Quizów",
+  "short_name": "Quizy",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#a5d8ff",
+  "theme_color": "#7c3aed",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
