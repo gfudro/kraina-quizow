@@ -158,6 +158,9 @@
     $('#hub-logo').innerHTML = `Kraina <span>${esc(p.name)}a</span>`;
     const nb = Object.keys(p.badges).length;
     $('#badge-count').textContent = nb ? nb : '';
+    const nc = buildable(p).length;
+    $('#build-count').textContent = nc ? '🔨' : '';
+    $('#world').classList.toggle('magic', p.owned.includes('sparkles'));
   }
   function renderCats() {
     const p = P();
@@ -179,27 +182,6 @@
     $('#cat-soon').addEventListener('click', () => { FX.play('tap'); FX.toast('🔨 Tata buduje nowe quizy!'); FX.speak('Tata buduje już nowe quizy! Niedługo tu będą.'); });
   }
 
-  function renderDecor(highlight) {
-    const p = P();
-    const el = $('#decor'); el.innerHTML = '';
-    $('#world').classList.toggle('magic', p.owned.includes('sparkles'));
-    R.ITEMS.filter((it) => p.owned.includes(it.id) && it.pos).forEach((it) => {
-      const d = document.createElement('div');
-      d.className = `deco a-${it.a || 'none'}${highlight === it.id ? ' fresh' : ''}`;
-      d.textContent = it.e;
-      if (it.id === 'train') d.textContent = '🚂🚃🚃';
-      d.style.fontSize = `${it.s}vmin`;
-      if (it.pos.l != null) d.style.left = it.pos.l + '%';
-      if (it.pos.b != null) d.style.bottom = it.pos.b + '%';
-      if (it.pos.t != null) d.style.top = it.pos.t + '%';
-      d.addEventListener('click', () => {
-        FX.play('coin'); d.classList.remove('poke'); void d.offsetWidth; d.classList.add('poke');
-      });
-      el.appendChild(d);
-      if (highlight === it.id) setTimeout(() => FX.burstFrom(d, { count: 60 }), 300);
-    });
-  }
-
   // ---------- Fabuła ----------
   const pendingCats = () => CATS.filter((c) => !P().story.keys[c.id]);
   function keysLeftText() {
@@ -219,23 +201,6 @@
     const next = left[rnd(left.length)];
     if (left.length === 4) return `Pomóż uratować ${acc}! Klucze czekają w czterech krainach.`;
     return `Brakuje jeszcze ${keysLeftText()}. Zajrzyj do ${next.gen}!`;
-  }
-  function renderFriends() {
-    const st = P().story;
-    st.rescued.forEach((ch, i) => {
-      const sp = STORY.SPOTS[i % STORY.SPOTS.length];
-      const d = document.createElement('div');
-      d.className = `deco friend a-bounce${st.justRescued === ch ? ' fresh' : ''}`;
-      d.textContent = STORY.friend(ch)[0];
-      d.style.cssText = `left:${sp.l}%;bottom:${sp.b}%;font-size:7vmin;animation-delay:-${(i * 0.37) % 2.4}s`;
-      d.addEventListener('click', () => {
-        FX.play('coin'); d.classList.remove('poke'); void d.offsetWidth; d.classList.add('poke');
-        const [, nom, , f] = STORY.friend(ch);
-        FX.speak(`${nom}: ${pick(['Dziękuję za ratunek!', 'Hej! Ale tu pięknie!', 'Jesteś moim bohaterem!', 'Lubię tu mieszkać!'])}`);
-      });
-      $('#decor').appendChild(d);
-    });
-    st.justRescued = null;
   }
   function storyIntro() {
     const p = P(); if (p.story.intro) return;
@@ -286,13 +251,13 @@
       st.rescued.push(st.chapter); st.justRescued = st.chapter;
       st.chapter++; st.keys = {}; st.pendingRescue = false; rescueOpen = false; st.announced = false;
       p.stars += bonus; p.xp += bonus; save();
-      enterHub(false);
+      enterLand({ friend: st.chapter - 1 });
       checkAfter(lb);
     });
   }
 
-  function enterHub(greet, highlight) {
-    renderHeader(); renderQuest(); renderCats(); renderDecor(highlight); renderFriends();
+  function enterHub(greet) {
+    renderHeader(); renderQuest(); renderCats();
     show('hub');
     const p = P();
     if (greet && p.story.intro) FX.speak(`Cześć ${p.name}! ${hubHint()}`);
@@ -491,7 +456,141 @@
     }));
   }
 
-  // ---------- Sklepik ----------
+  // ---------- Moja kraina ----------
+  const BYID = Object.fromEntries(R.ITEMS.map((it) => [it.id, it]));
+  const buildable = (p) => R.ITEMS.filter((it) => !p.owned.includes(it.id) && it.price <= p.stars);
+  // Place budowy: do 3 rzeczy, na które już stać + najbliższy cel (reszta w Katalogu)
+  function sites(p) {
+    const left = R.ITEMS.filter((it) => !p.owned.includes(it.id)).sort((a, b) => a.price - b.price);
+    const can = left.filter((it) => it.price <= p.stars).slice(0, 3);
+    return [...can, ...left.filter((it) => it.price > p.stars).slice(0, can.length ? 1 : 2)];
+  }
+  // Polana Przyjaciół: 2 rzędy po 8 miejsc
+  const friendSpot = (i) => ({ l: 59.5 + (i % 8) * 4.9 + (i >= 8 ? 2.2 : 0), b: i >= 8 ? 2 : 10 });
+  // Trawka i kwiatki – im więcej zbudowane, tym bujniej
+  const TUFTS = [[12, 15, '🌼'], [33, 17, '🌱'], [16, 25, '🌿'], [50, 14, '🌼'], [25, 6, '🌸'], [40, 3, '🌱'], [8, 1, '🌿'], [36, 41, '🌼'],
+    [14, 43, '🌱'], [48, 36, '🌸'], [66, 38, '🌿'], [83, 41, '🌼'], [97, 33, '🌱'], [3, 45, '🌸'], [52, 47, '🌼'], [78, 26, '🌸'],
+    [27, 47, '🌿'], [64, 27, '🌼'], [44, 18, '🌸'], [18, 5, '🌼'], [96, 44, '🌸'], [70, 45, '🌱'], [1, 30, '🌼'], [55, 24, '🌱']];
+  const SIGNS = [['Łąka', 5, 19.5], ['Wioska', 16, 48], ['Wesołe Miasteczko', 66, 47], ['Zamkowe Wzgórze', 45, 59], ['Polana Przyjaciół', 78, 20]];
+
+  function place(el, pos, s, center = true) {
+    if (pos.l != null) el.style.left = pos.l + '%';
+    el.style.bottom = pos.b + '%';
+    el.style.fontSize = s + 'cqw';
+    el.style.zIndex = Math.round(200 - pos.b * 2);
+    if (center && pos.l != null) el.classList.add('spot');
+  }
+  function itemEl(it, fresh) {
+    const d = document.createElement('div');
+    d.className = `deco a-${it.a || 'none'}${fresh ? ' fresh' : ''}`;
+    d.textContent = it.id === 'train' ? '🚂🚃🚃' : it.e;
+    // Świeżo zbudowane rzeczy ruchome wyskakują na swoim placu budowy, potem zaczynają chodzić/latać
+    place(d, fresh && it.site ? it.site : it.pos, it.s);
+    d.addEventListener('click', () => {
+      FX.play('coin'); d.classList.remove('poke'); void d.offsetWidth; d.classList.add('poke');
+      FX.speak(it.name);
+    });
+    return d;
+  }
+  function siteEl(it, p) {
+    const can = it.price <= p.stars;
+    const d = document.createElement('button');
+    d.className = `site ${can ? 'can' : 'cant'}`;
+    d.dataset.id = it.id;
+    d.innerHTML = `<span class="ghost">${it.e}</span><span class="tag">${can ? '🔨 ' : ''}⭐ ${it.price}</span>`;
+    place(d, it.site || it.pos, Math.min(it.s, 8));
+    d.addEventListener('click', () => buy(it.id));
+    return d;
+  }
+  function friendEl(ch, i, fresh) {
+    const d = document.createElement('div');
+    d.className = `deco friend a-bounce${fresh ? ' fresh' : ''}`;
+    d.textContent = STORY.friend(ch)[0];
+    place(d, friendSpot(i), 4);
+    d.style.animationDelay = `-${(i * 0.37) % 2.4}s`;
+    d.addEventListener('click', () => {
+      FX.play('coin'); d.classList.remove('poke'); void d.offsetWidth; d.classList.add('poke');
+      const [, nom] = STORY.friend(ch);
+      FX.speak(`${nom}: ${pick(['Dziękuję za ratunek!', 'Hej! Ale tu pięknie!', 'Jesteś moim bohaterem!', 'Lubię tu mieszkać!'])}`);
+    });
+    return d;
+  }
+  function renderLandBar() {
+    const p = P(), n = p.owned.length, si = R.stage(n), [from, name] = R.STAGES[si], nxt = R.STAGES[si + 1];
+    $('#land-name').textContent = `Kraina ${p.name}a`;
+    $('#land-stage').textContent = name;
+    $('#land-bar').style.width = nxt ? `${Math.round(((n - from) / (nxt[0] - from)) * 100)}%` : '100%';
+    $('#land-count').textContent = `${n} / ${R.ITEMS.length}`;
+    $('#land-stars').textContent = p.stars;
+  }
+  // opts.build = id rzeczy, którą właśnie budujemy; opts.friend = indeks świeżo uratowanego zwierzątka
+  function renderLand(opts = {}) {
+    const p = P(), box = $('#land-items');
+    box.innerHTML = '';
+    $('#scene').classList.toggle('magic', p.owned.includes('sparkles'));
+    $('#scene').dataset.stage = R.stage(p.owned.length);
+    renderLandBar();
+    TUFTS.slice(0, Math.min(TUFTS.length, p.owned.length * 2)).forEach(([l, b, e]) => {
+      const t = document.createElement('span'); t.className = 'tuft'; t.textContent = e; place(t, { l, b }, 1.8); box.appendChild(t);
+    });
+    SIGNS.forEach(([txt, l, b]) => { const g = document.createElement('span'); g.className = 'sign'; g.textContent = txt; place(g, { l, b }, 1.25); g.style.zIndex = 190; box.appendChild(g); });
+    p.owned.forEach((id) => { if (id !== opts.build && BYID[id]) box.appendChild(itemEl(BYID[id])); });
+    p.story.rescued.forEach((ch, i) => box.appendChild(friendEl(ch, i, opts.friend === i)));
+    if (!p.story.rescued.length) {
+      const e = document.createElement('span'); e.className = 'emptyhint'; e.textContent = '🐾 Tu zamieszkają uratowane zwierzątka'; place(e, { l: 78, b: 8 }, 1.4); box.appendChild(e);
+    }
+    sites(p).forEach((it) => { if (it.id !== opts.build) box.appendChild(siteEl(it, p)); });
+    if (opts.friend != null) { const f = box.querySelector('.friend.fresh'); if (f) setTimeout(() => FX.burstFrom(f, { count: 50 }), 400); }
+    if (opts.build) construct(BYID[opts.build]);
+  }
+  // Animacja budowy: plac z kurzem i młotkiem, potem rzecz wyskakuje
+  function construct(it) {
+    const p = P(), box = $('#land-items');
+    const stBefore = R.stage(p.owned.length - 1);
+    const w = document.createElement('div');
+    w.className = 'site building';
+    w.innerHTML = `<span class="ghost">${it.e}</span><span class="dust">💨</span><span class="dust d2">💨</span><span class="hammer">🔨</span>`;
+    place(w, it.site || it.pos, Math.min(it.s, 8));
+    box.appendChild(w);
+    FX.speak('Budujemy!');
+    [0, 450, 900].forEach((t) => setTimeout(() => FX.play('tap'), t + 200));
+    setTimeout(() => {
+      w.remove();
+      const d = itemEl(it, true);
+      box.appendChild(d);
+      FX.play('coin'); FX.play('unlock');
+      setTimeout(() => { FX.burstFrom(d, { count: 70 }); FX.confetti({ count: 90, emoji: it.e }); }, 250);
+      const extra = it.special === 'crown' ? ' Masz też koronę przy swojej postaci!' : it.special === 'sparkles' ? ' Cała kraina błyszczy!' : '';
+      FX.speak(`Hurra! ${it.name} stoi w Twojej krainie!${extra}`);
+      $('#scene').classList.toggle('magic', p.owned.includes('sparkles'));
+      const stNow = R.stage(p.owned.length);
+      setTimeout(() => {
+        if (stNow > stBefore) {
+          const name = R.STAGES[stNow][1];
+          FX.play('fanfare');
+          modal(`<div class="levelup"><div class="rays"></div><div class="item-e huge bounce">🏰</div><h2>Kraina rośnie!</h2><p class="lvltitle">${name}</p>
+            <p>Twoja kraina jest teraz: <b>${name}</b>!</p><button class="btn primary" data-close>Hura! 🎉</button></div>`, () => {
+            FX.confetti({ count: 150 }); FX.speak(`Kraina rośnie! Twoja kraina to teraz: ${name}!`);
+          }).then(() => checkAfter());
+        } else checkAfter();
+        renderLand();
+      }, 2600);
+    }, 1500);
+  }
+  function landHint() {
+    const p = P(), can = buildable(p);
+    if (can.length) return `Masz ${p.stars} gwiazdek! Dotknij placu budowy z młotkiem i zbuduj coś nowego!`;
+    const next = sites(p)[0];
+    if (!next) return 'Zbudowałeś całą krainę! Jest najcudowniejsza na świecie!';
+    return `Twoja kraina: ${R.STAGES[R.stage(p.owned.length)][1]}. Następna budowa to ${next.name}. Brakuje jeszcze ${next.price - p.stars} ${STORY.pl(next.price - p.stars, 'gwiazdki', 'gwiazdek', 'gwiazdek')}. Zagraj w quiz!`;
+  }
+  function enterLand(opts = {}) {
+    renderLand(opts);
+    show('land');
+    if (!opts.build && opts.friend == null && !opts.quiet) FX.speak(landHint());
+  }
+
+  // ---------- Katalog (sklepik) ----------
   function renderShop() {
     const p = P();
     $('#shop-stars').textContent = p.stars;
@@ -510,19 +609,16 @@
     if (p.owned.includes(id)) { FX.speak(`${it.name} jest już w Twojej krainie!`); return; }
     if (p.stars < it.price) {
       FX.speak(`${it.name} kosztuje ${it.price} gwiazdek. Brakuje jeszcze ${it.price - p.stars}. Zagraj w quiz!`);
-      FX.toast(`Brakuje ${it.price - p.stars} ⭐ – zagraj w quiz!`); return;
+      FX.toast(`${it.e} Brakuje ${it.price - p.stars} ⭐ – zagraj w quiz!`); return;
     }
-    FX.speak(`Kupić ${it.name} za ${it.price} gwiazdek?`);
-    modal(`<div class="buy"><div class="item-e huge">${it.e}</div><h2>${it.name}</h2><p>Kupić za <b>⭐ ${it.price}</b>?</p>
-      <div class="resbtns"><button class="btn primary" data-close="yes">✔ Tak!</button><button class="btn" data-close="no">✖ Nie</button></div></div>`).then((v) => {
+    FX.speak(`Zbudować ${it.name} za ${it.price} gwiazdek?`);
+    modal(`<div class="buy"><div class="item-e huge">${it.e}</div><h2>${it.name}</h2><p>Zbudować za <b>⭐ ${it.price}</b>?</p>
+      <div class="resbtns"><button class="btn primary" data-close="yes">🔨 Buduj!</button><button class="btn" data-close="no">✖ Nie</button></div></div>`).then((v) => {
       if (v !== 'yes') return;
       p.stars -= it.price; p.owned.push(id); save();
-      FX.play('coin'); FX.play('unlock');
-      renderShop();
-      const desc = it.special === 'crown' ? 'Masz teraz koronę przy swojej postaci!' : it.special === 'sparkles' ? 'W krainie świecą magiczne iskierki!' : 'Jest już w Twojej krainie!';
-      modal(`<div class="buy"><div class="rays"></div><div class="item-e huge bounce">${it.e}</div><h2>Hurra! ${it.name}!</h2><p>${desc}</p>
-        <button class="btn primary" data-close="see">Zobacz 👀</button></div>`, () => { FX.confetti({ count: 120, emoji: it.e }); FX.speak(`Hurra! ${it.name}! ${desc}`); })
-        .then(() => { checkAfter(); enterHub(false, id); });
+      FX.play('coin');
+      renderHeader();
+      enterLand({ build: id });
     });
   }
 
@@ -582,8 +678,11 @@
   // ---------- Przyciski ----------
   $('#quest').addEventListener('click', () => { FX.play('tap'); if (P().story.pendingRescue) rescue(); else FX.speak(hubHint()); });
   $('#btn-avatar').addEventListener('click', () => { FX.play('tap'); avatarPicker(); });
-  $('#btn-stars').addEventListener('click', () => { FX.play('tap'); renderShop(); show('shop'); });
-  $('#btn-shop').addEventListener('click', () => { FX.play('tap'); renderShop(); show('shop'); FX.speak('Buduj swoją krainę! Wybierz, co chcesz kupić za gwiazdki.'); });
+  $('#btn-stars').addEventListener('click', () => { FX.play('tap'); enterLand(); });
+  $('#btn-shop').addEventListener('click', () => { FX.play('tap'); enterLand(); });
+  $('#land-back').addEventListener('click', () => { FX.play('tap'); FX.stopSpeak(); enterHub(false); });
+  $('#btn-catalog').addEventListener('click', () => { FX.play('tap'); renderShop(); show('shop'); FX.speak('Katalog budowy. Wybierz, co chcesz zbudować!'); });
+  $('#shop-back').addEventListener('click', () => { FX.play('tap'); FX.stopSpeak(); enterLand({ quiet: true }); });
   $('#btn-badges').addEventListener('click', () => { FX.play('tap'); renderBadges(); show('badges'); });
   $('#btn-settings').addEventListener('click', () => { FX.play('tap'); parentGate(); });
   $$('[data-back]').forEach((b) => b.addEventListener('click', () => { FX.play('tap'); FX.stopSpeak(); enterHub(false); }));

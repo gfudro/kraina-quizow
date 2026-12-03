@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- Tło: niebo, chmury, wzgórza i dekoracje kupione w sklepiku -->
+  <!-- Tło: niebo, chmury i wzgórza -->
   <div id="world" aria-hidden="true">
     <div class="sky"></div>
     <div class="night-stars"></div>
@@ -28,7 +28,6 @@
       <path fill="#86efac" d="M0,192L80,176C160,160,320,128,480,138.7C640,149,800,203,960,208C1120,213,1280,171,1360,149.3L1440,128L1440,320L0,320Z"/>
       <path fill="#4ade80" d="M0,256L90,240C180,224,360,192,540,197.3C720,203,900,245,1080,250.7C1260,256,1350,224,1395,208L1440,192L1440,320L0,320Z"/>
     </svg>
-    <div id="decor"></div>
     <div class="sparkles"></div>
   </div>
 
@@ -63,7 +62,7 @@
 
     <nav class="dock">
       <button class="dockbtn badges" id="btn-badges"><span>🏆</span>Odznaki<i id="badge-count"></i></button>
-      <button class="dockbtn shop" id="btn-shop"><span>🏗️</span>Buduj</button>
+      <button class="dockbtn shop" id="btn-shop"><span>🏰</span>Moja kraina<i id="build-count"></i></button>
       <button class="dockbtn small" id="btn-settings" aria-label="Ustawienia rodzica"><span>⚙️</span></button>
     </nav>
   </section>
@@ -107,10 +106,51 @@
     <div id="badge-grid" class="badge-grid"></div>
   </section>
 
+  <!-- EKRAN: Moja kraina -->
+  <section id="screen-land" class="screen">
+    <header class="landbar">
+      <button class="roundbtn" id="land-back" aria-label="Wróć">⬅</button>
+      <div class="landtitle">
+        <b id="land-name">Kraina</b>
+        <span class="landprog"><em id="land-stage"></em><span class="bar"><i id="land-bar"></i></span><small id="land-count"></small></span>
+      </div>
+      <button class="catalogbtn" id="btn-catalog"><span>📜</span>Katalog</button>
+      <span class="starpill static"><span>⭐</span><b id="land-stars">0</b></span>
+    </header>
+    <div class="scene" id="scene">
+      <div class="scene-sky"></div>
+      <div class="scene-sun"></div>
+      <div class="scloud s1"></div><div class="scloud s2"></div><div class="scloud s3"></div>
+      <svg class="scene-bg" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <pattern id="pickets" width="40" height="70" patternUnits="userSpaceOnUse">
+            <path d="M8,70 V14 L16,4 L24,14 V70Z" fill="#fef3c7" stroke="#b45309" stroke-width="3"/>
+          </pattern>
+          <pattern id="sleepers" width="36" height="20" patternUnits="userSpaceOnUse">
+            <rect x="4" y="0" width="14" height="20" rx="3" fill="#92400e"/>
+          </pattern>
+        </defs>
+        <path fill="#bbf7d0" d="M0,520 C180,450 380,480 560,445 C720,410 840,382 930,384 C1080,388 1220,452 1380,436 C1480,426 1550,446 1600,440 L1600,1000 L0,1000Z"/>
+        <path fill="#86efac" d="M0,600 C260,560 560,598 860,575 C1160,552 1400,590 1600,566 L1600,1000 L0,1000Z"/>
+        <path fill="#4ade80" d="M0,790 C400,770 1200,805 1600,782 L1600,1000 L0,1000Z"/>
+        <path fill="none" stroke="#fde68a" stroke-width="46" stroke-linecap="round" d="M800,1010 C770,900 890,830 850,730 C815,640 960,590 928,500"/>
+        <path fill="none" stroke="#fcd34d" stroke-width="10" stroke-dasharray="4 26" stroke-linecap="round" d="M800,1010 C770,900 890,830 850,730 C815,640 960,590 928,500"/>
+        <rect x="0" y="756" width="1600" height="20" fill="url(#sleepers)"/>
+        <rect x="0" y="758" width="1600" height="5" fill="#64748b"/>
+        <rect x="0" y="770" width="1600" height="5" fill="#64748b"/>
+        <rect x="905" y="808" width="695" height="192" fill="#a3e635" opacity=".55"/>
+        <rect x="905" y="800" width="695" height="70" fill="url(#pickets)"/>
+        <rect x="905" y="826" width="695" height="8" fill="#d97706"/>
+      </svg>
+      <div class="scene-sparkles"></div>
+      <div id="land-items"></div>
+    </div>
+  </section>
+
   <!-- EKRAN: Sklepik / Buduj krainę -->
   <section id="screen-shop" class="screen page">
-    <header class="pagebar"><button class="roundbtn" data-back>⬅</button><h2>🏗️ Buduj krainę</h2><span class="starpill static"><span>⭐</span><b id="shop-stars">0</b></span></header>
-    <p class="pagehint">Za gwiazdki z quizów kupujesz nowe rzeczy do swojej krainy!</p>
+    <header class="pagebar"><button class="roundbtn" id="shop-back">⬅</button><h2>📜 Katalog budowy</h2><span class="starpill static"><span>⭐</span><b id="shop-stars">0</b></span></header>
+    <p class="pagehint">Wszystko, co możesz zbudować w swojej krainie. Płacisz gwiazdkami z quizów!</p>
     <div id="shop-grid" class="shop-grid"></div>
   </section>
 

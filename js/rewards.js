@@ -18,37 +18,44 @@ window.REWARDS = (function () {
   ];
 
   // --- Przedmioty do krainy ---
-  // pos: l = left %, b = bottom %, t = top %; s = rozmiar (vmin); a = animacja
+  // Każda rzecz ma stałe miejsce na scenie krainy (16:10).
+  // pos: l = środek w % szerokości, b = dół w % wysokości; s = rozmiar w % szerokości sceny; a = animacja
+  // Rzeczy, które się poruszają, nie mają pos.l – zamiast tego site = miejsce placu budowy.
+  // Strefy: niebo, Zamkowe Wzgórze, Wioska (środek-lewo), Wesołe Miasteczko (środek-prawo), Łąka (przód-lewo), tory.
   const ITEMS = [
-    { id: 'flowers', e: '🌷', name: 'Tulipany', price: 15, pos: { l: 6, b: 3 }, s: 6, a: 'sway' },
-    { id: 'tree', e: '🌳', name: 'Drzewo', price: 20, pos: { l: 88, b: 7 }, s: 11, a: 'sway' },
-    { id: 'mushroom', e: '🍄', name: 'Muchomorek', price: 25, pos: { l: 22, b: 2 }, s: 6, a: 'bounce' },
-    { id: 'sunflower', e: '🌻', name: 'Słonecznik', price: 30, pos: { l: 33, b: 4 }, s: 7, a: 'sway' },
-    { id: 'balloon', e: '🎈', name: 'Balonik', price: 35, pos: { l: 10, t: 30 }, s: 7, a: 'float' },
-    { id: 'dog', e: '🐕', name: 'Piesek', price: 40, pos: { b: 2 }, s: 8, a: 'walk' },
-    { id: 'butterfly', e: '🦋', name: 'Motylek', price: 45, pos: { l: 70, t: 42 }, s: 6, a: 'flutter' },
-    { id: 'cat', e: '🐈', name: 'Kotek', price: 45, pos: { l: 74, b: 3 }, s: 7, a: 'bounce' },
-    { id: 'snowman', e: '⛄', name: 'Bałwanek', price: 50, pos: { l: 46, b: 2 }, s: 8, a: 'bounce' },
-    { id: 'tent', e: '⛺', name: 'Namiot', price: 55, pos: { l: 58, b: 4 }, s: 9, a: '' },
-    { id: 'house', e: '🏡', name: 'Domek', price: 60, pos: { l: 2, b: 8 }, s: 12, a: '' },
-    { id: 'fountain', e: '⛲', name: 'Fontanna', price: 80, pos: { l: 50, b: 7 }, s: 10, a: 'shine' },
-    { id: 'plane', e: '✈️', name: 'Samolot', price: 90, pos: { t: 14 }, s: 8, a: 'fly' },
-    { id: 'rainbow', e: '🌈', name: 'Tęcza', price: 100, pos: { l: 2, t: 14 }, s: 18, a: 'float' },
-    { id: 'sparkles', e: '✨', name: 'Magiczne iskierki', price: 110, special: 'sparkles' },
-    { id: 'carousel', e: '🎠', name: 'Karuzela', price: 120, pos: { l: 36, b: 9 }, s: 11, a: 'bounce' },
-    { id: 'ferris', e: '🎡', name: 'Diabelski młyn', price: 150, pos: { l: 79, b: 11 }, s: 15, a: '' },
-    { id: 'diamond', e: '💎', name: 'Wielki diament', price: 150, pos: { l: 91, t: 38 }, s: 8, a: 'shine' },
-    { id: 'train', e: '🚂', name: 'Ciuchcia', price: 180, pos: { b: 0 }, s: 9, a: 'train' },
-    { id: 'volcano', e: '🌋', name: 'Wulkan', price: 180, pos: { l: 92, b: 15 }, s: 12, a: 'shine' },
-    { id: 'stadium', e: '🏟️', name: 'Stadion', price: 200, pos: { l: 16, b: 10 }, s: 13, a: '' },
-    { id: 'castle', e: '🏰', name: 'Zamek', price: 220, pos: { l: 62, b: 12 }, s: 17, a: 'shine' },
-    { id: 'unicorn', e: '🦄', name: 'Jednorożec', price: 240, pos: { l: 27, b: 3 }, s: 10, a: 'gallop' },
-    { id: 'dino', e: '🦖', name: 'Dinozaur', price: 260, pos: { b: 3 }, s: 11, a: 'walkback' },
-    { id: 'ufo', e: '🛸', name: 'UFO', price: 280, pos: { l: 42, t: 11 }, s: 10, a: 'ufo' },
-    { id: 'dragon', e: '🐉', name: 'Smok', price: 320, pos: { t: 24 }, s: 13, a: 'flyback' },
-    { id: 'rocket', e: '🚀', name: 'Rakieta', price: 360, pos: { l: 95, b: 22 }, s: 9, a: 'rocket' },
-    { id: 'crown', e: '👑', name: 'Korona króla', price: 500, special: 'crown' },
+    { id: 'flowers', e: '🌷', name: 'Tulipany', price: 15, pos: { l: 5, b: 9 }, s: 4.2, a: 'sway' },
+    { id: 'tree', e: '🌳', name: 'Drzewo', price: 20, pos: { l: 21, b: 37 }, s: 7.5, a: 'sway' },
+    { id: 'mushroom', e: '🍄', name: 'Muchomorek', price: 25, pos: { l: 13, b: 3 }, s: 4.2, a: 'bounce' },
+    { id: 'sunflower', e: '🌻', name: 'Słonecznik', price: 30, pos: { l: 20, b: 11 }, s: 5, a: 'sway' },
+    { id: 'balloon', e: '🎈', name: 'Balonik', price: 35, pos: { l: 8, b: 74 }, s: 5, a: 'float' },
+    { id: 'dog', e: '🐕', name: 'Piesek', price: 40, pos: { b: 16 }, site: { l: 40, b: 17 }, s: 4.5, a: 'trot' },
+    { id: 'butterfly', e: '🦋', name: 'Motylek', price: 45, pos: { l: 27, b: 20 }, s: 3.5, a: 'flutter' },
+    { id: 'cat', e: '🐈', name: 'Kotek', price: 45, pos: { l: 37, b: 10 }, s: 5, a: 'bounce' },
+    { id: 'snowman', e: '⛄', name: 'Bałwanek', price: 50, pos: { l: 29, b: 2 }, s: 6, a: 'bounce' },
+    { id: 'tent', e: '⛺', name: 'Namiot', price: 55, pos: { l: 31, b: 35 }, s: 6.5, a: '' },
+    { id: 'house', e: '🏡', name: 'Domek', price: 60, pos: { l: 9, b: 33 }, s: 10, a: '' },
+    { id: 'fountain', e: '⛲', name: 'Fontanna', price: 80, pos: { l: 42, b: 30 }, s: 7, a: 'shine' },
+    { id: 'plane', e: '✈️', name: 'Samolot', price: 90, pos: { b: 88 }, site: { l: 30, b: 84 }, s: 5, a: 'fly' },
+    { id: 'rainbow', e: '🌈', name: 'Tęcza', price: 100, pos: { l: 22, b: 55 }, s: 16, a: 'float' },
+    { id: 'sparkles', e: '✨', name: 'Magiczne iskierki', price: 110, special: 'sparkles', pos: { l: 44, b: 80 }, s: 4.5, a: 'shine' },
+    { id: 'carousel', e: '🎠', name: 'Karuzela', price: 120, pos: { l: 59, b: 31 }, s: 8, a: 'bounce' },
+    { id: 'ferris', e: '🎡', name: 'Diabelski młyn', price: 150, pos: { l: 75, b: 32 }, s: 11, a: 'spinslow' },
+    { id: 'diamond', e: '💎', name: 'Wielki diament', price: 150, pos: { l: 95, b: 50 }, s: 4, a: 'shine' },
+    { id: 'train', e: '🚂', name: 'Ciuchcia', price: 180, pos: { b: 22.5 }, site: { l: 62, b: 22.5 }, s: 4.2, a: 'train' },
+    { id: 'volcano', e: '🌋', name: 'Wulkan', price: 180, pos: { l: 87, b: 50 }, s: 9, a: 'shine' },
+    { id: 'stadium', e: '🏟️', name: 'Stadion', price: 200, pos: { l: 91, b: 29 }, s: 8.5, a: '' },
+    { id: 'castle', e: '🏰', name: 'Zamek', price: 220, pos: { l: 58, b: 51 }, s: 11, a: 'shine' },
+    { id: 'unicorn', e: '🦄', name: 'Jednorożec', price: 240, pos: { l: 46, b: 4 }, s: 6.5, a: 'gallop' },
+    { id: 'dino', e: '🦖', name: 'Dinozaur', price: 260, pos: { b: 40 }, site: { l: 49, b: 41 }, s: 6.5, a: 'walkback' },
+    { id: 'ufo', e: '🛸', name: 'UFO', price: 280, pos: { l: 78, b: 80 }, s: 6, a: 'ufo' },
+    { id: 'dragon', e: '🐉', name: 'Smok', price: 320, pos: { b: 68 }, site: { l: 63, b: 72 }, s: 8, a: 'flyback' },
+    { id: 'rocket', e: '🚀', name: 'Rakieta', price: 360, pos: { l: 69, b: 51 }, s: 5.5, a: 'rocket' },
+    { id: 'crown', e: '👑', name: 'Korona króla', price: 500, special: 'crown', pos: { l: 58, b: 70.5 }, s: 4.5, a: 'shine' },
   ];
+
+  // Etapy rozwoju krainy (liczba zbudowanych rzeczy)
+  const STAGES = [[0, 'Pusta łąka'], [3, 'Mała osada'], [7, 'Wioska'], [12, 'Miasteczko'], [18, 'Bajkowa kraina'], [24, 'Cudowna Kraina'], [ITEMS.length, 'Najcudowniejsza Kraina Świata']];
+  function stage(n) { let i = 0; while (i + 1 < STAGES.length && n >= STAGES[i + 1][0]) i++; return i; }
 
   // --- Odznaki ---
   const CAT_MEDALS = { minecraft: ['⛏️', 'Górnik'], math: ['🔢', 'Matematyk'], flags: ['🚩', 'Podróżnik'], football: ['⚽', 'Piłkarz'] };
@@ -93,5 +100,5 @@ window.REWARDS = (function () {
     return fresh;
   }
 
-  return { levelInfo, level, AVATARS, ITEMS, BADGES, checkBadges };
+  return { levelInfo, level, AVATARS, ITEMS, STAGES, stage, BADGES, checkBadges };
 })();
